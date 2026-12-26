@@ -1,0 +1,11 @@
+services:
+  pannelli:
+    image: ghcr.io/andrea-migliaccio/pannelli:latest
+    # build: .   # uncomment to build locally instead
+    container_name: pannelli
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: ${TIMEZONE:-Europe/Rome}
+    volumes:
+      - ./data:/data   # SQLite database survives container restarts/rebuilds

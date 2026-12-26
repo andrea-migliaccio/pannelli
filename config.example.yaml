@@ -1,0 +1,10 @@
+# Alternative to environment variables (env vars win). Copy to config.yaml (gitignored).
+client_code: your-zcs-client-code
+thing_key: your-inverter-serial-number
+telegram_token: "123456:ABC-from-BotFather"
+allowed_chat_ids: [123456789]
+poll_interval: 300
+zero_consumption_readings: 3
+alarm_reminder_minutes: 0
+timezone: Europe/Rome
+db_path: ./data/pannelli.db

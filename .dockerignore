@@ -1,0 +1,8 @@
+.venv
+data
+.env
+config.yaml
+dati.yaml
+*.pdf
+tests
+.pytest_cache
