@@ -96,7 +96,8 @@ To build locally instead, uncomment `build: .` in `docker-compose.yml` and run `
 Images are published to GitHub Container Registry by `.github/workflows/docker.yml` on every push to `main`
 (`latest`) and on version tags (`v1.2.3`).
 
-The database lives in `./data` (mounted at `/data`), so it survives restarts and rebuilds.
+The database lives in `./data` (mounted at `/data`), so it survives restarts and rebuilds. The container
+fixes the permissions of the mounted folder at startup, then runs as an unprivileged user.
 Back it up by copying `data/pannelli.db` (use `sqlite3 data/pannelli.db ".backup backup.db"` while running).
 
 ## Run locally
