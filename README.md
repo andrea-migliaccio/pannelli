@@ -25,8 +25,8 @@ consumption reads 0 W for several consecutive readings.
 ## Requirements
 
 - A ZCS Azzurro account with API access: ask ZCS for your **clientCode** (see the *API specification*
-  document you receive from ZCS; requests go to `https://third.zcsazzurroportal.com:19003/` with header
-  `Authorization: Zcs <clientCode>`).
+  document you receive from ZCS; requests go to `https://third.zcsazzurroportal.com:19003/` with the fixed header
+  `Authorization: Zcs eHWAeEq0aYO0` (as printed in the spec) plus a header `client: <clientCode>`).
 - Your inverter **serial number** (the `thingKey`): in the ZCS Azzurro app, *Devices → your device*; it's
   shown under the device name (e.g. `ZH1234567ABC00000000`).
 - A Telegram account.
@@ -34,13 +34,36 @@ consumption reads 0 W for several consecutive readings.
 
 ## Telegram setup
 
-1. In Telegram open **@BotFather**, send `/newbot`, choose a name and username. Copy the **token**.
-2. Open your new bot and press **Start**.
-3. Find your numeric **chat id**: message **@userinfobot**, or open
-   `https://api.telegram.org/bot<TOKEN>/getUpdates` after sending your bot a message and read
-   `message.chat.id`. (Or just start the app and send `/start`: an unauthorized chat is told its id.)
-4. Put the token in `TELEGRAM_TOKEN` and the id in `ALLOWED_CHAT_IDS`. Only listed chats can use the bot
-   and receive alarms (use a group's negative id to share with family).
+You need a **bot token** (the bot's identity) and your **chat id** (so only you can use it).
+
+1. **Create the bot.** In Telegram search for **@BotFather** (the official one, with the blue check),
+   press *Start* and send `/newbot`. Choose a display name and a username ending in `bot`
+   (e.g. `my_solar_bot`). BotFather replies with a token like `123456789:AAH...` — this is
+   `TELEGRAM_TOKEN`. Treat it as a password: anyone with it controls your bot. If it leaks, send
+   `/revoke` to BotFather.
+2. **Open your bot and press *Start*** (search for its username). A bot cannot write to you until you
+   have started a conversation with it.
+3. **Find your chat id**, either:
+   - message **@userinfobot**: it replies with your numeric `Id`; or
+   - send any message to your bot, then open
+     `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser and read `"chat":{"id": ...}`
+     (this only works while the app is *not* running, because the running app consumes the updates); or
+   - start pannelli with a placeholder `ALLOWED_CHAT_IDS=0`, send `/start` to your bot and it answers
+     with your chat id.
+4. Put them in `.env`:
+   ```
+   TELEGRAM_TOKEN=123456789:AAH...
+   ALLOWED_CHAT_IDS=987654321
+   ```
+   Only chats listed in `ALLOWED_CHAT_IDS` can use the bot or receive alarms; everyone else is ignored.
+5. *(Optional)* **Family group**: create a group, add the bot, then get the group id (a negative number,
+   e.g. `-1001234567890`) by sending a message in the group and reading `getUpdates` as above. Add it to
+   `ALLOWED_CHAT_IDS` (comma-separated). In groups, use `/status@my_solar_bot`.
+6. *(Optional)* Nicer bot profile: `/setuserpic`, `/setdescription` with BotFather. The command menu
+   (`/status`, `/help`) is registered automatically by pannelli at startup.
+
+> Telegram only needs **outbound** HTTPS from your server (long polling): no port forwarding, no domain,
+> no certificate.
 
 ## Configuration
 
@@ -58,6 +81,7 @@ Environment variables (or `config.yaml`, see `config.example.yaml`; env vars tak
 | `TIMEZONE` | no | `Europe/Rome` | For displayed times |
 | `RETENTION_DAYS` | no | `0` | Delete readings older than this (0 = keep all) |
 | `DB_PATH` | no | `/data/pannelli.db` | SQLite file |
+| `AUTHORIZATION` | no | value from the ZCS spec | Fixed `Authorization` header, override only if ZCS changes it |
 | `LOG_LEVEL` | no | `INFO` | |
 
 ## Run with Docker
@@ -80,10 +104,14 @@ Back it up by copying `data/pannelli.db` (use `sqlite3 data/pannelli.db ".backup
 ```bash
 python -m venv .venv && . .venv/bin/activate
 pip install -e .
-cp .env.example .env && set -a && . ./.env && set +a
-export DB_PATH=./data/pannelli.db
+cp .env.example .env      # edit it: CLIENT_CODE, THING_KEY, TELEGRAM_TOKEN, ALLOWED_CHAT_IDS
+set -a && . ./.env && set +a
+export DB_PATH=./data/pannelli.db   # the default /data/... is meant for the container
 python -m pannelli
 ```
+
+Then send `/status` to your bot. The first widget is empty ("No data yet") until the first poll
+completes, which happens right at startup.
 
 Check your credentials without Telegram: `python -m pannelli.zcs` prints one realtime sample
 (needs `CLIENT_CODE` and `THING_KEY`, plus the other required vars set to any value).

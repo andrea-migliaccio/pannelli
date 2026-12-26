@@ -4,8 +4,11 @@ from __future__ import annotations
 import io
 import logging
 
+import httpx
+
 from telegram import BotCommand, InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
 from telegram.error import BadRequest
+from telegram.request import HTTPXRequest
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
 from . import widget
@@ -73,7 +76,18 @@ def build_app(cfg: Config, db: Database) -> Application:
     async def post_init(app: Application) -> None:
         await app.bot.set_my_commands([BotCommand("status", "Show live energy flow"), BotCommand("help", "Help")])
 
-    app = Application.builder().token(cfg.telegram_token).post_init(post_init).build()
+    def request() -> HTTPXRequest:
+        # Retry connection-level failures (e.g. TLS resets on flaky networks)
+        return HTTPXRequest(httpx_kwargs={"transport": httpx.AsyncHTTPTransport(retries=5)})
+
+    app = (
+        Application.builder()
+        .token(cfg.telegram_token)
+        .request(request())
+        .get_updates_request(request())
+        .post_init(post_init)
+        .build()
+    )
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("status", status))
     app.add_handler(CommandHandler("help", help_))

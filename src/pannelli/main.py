@@ -17,7 +17,7 @@ log = logging.getLogger("pannelli")
 async def amain() -> None:
     cfg = load_config()
     db = Database(cfg.db_path)
-    client = ZcsClient(cfg.api_url, cfg.client_code, cfg.thing_key)
+    client = ZcsClient(cfg.api_url, cfg.client_code, cfg.thing_key, authorization=cfg.authorization)
     app = build_app(cfg, db)
 
     async def notify(text: str) -> None:

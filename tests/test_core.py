@@ -83,3 +83,10 @@ def test_widget_renders(imp, exp, chg, dis, cons):
 
 def test_widget_no_data():
     assert widget.render(None)[:4] == b"\x89PNG"
+
+
+def test_zcs_headers():
+    from pannelli.zcs import ZcsClient
+    c = ZcsClient("http://x", "MYCODE", "K")
+    assert c._headers["Authorization"] == "Zcs eHWAeEq0aYO0"
+    assert c._headers["client"] == "MYCODE"

@@ -14,17 +14,30 @@ from .models import Reading, reading_from_api
 log = logging.getLogger(__name__)
 
 
+# Fixed value documented in the ZCS API spec (same for every user); the per-user
+# clientCode goes in the separate "client" header.
+DEFAULT_AUTHORIZATION = "Zcs eHWAeEq0aYO0"
+
+
 class ZcsError(Exception):
     pass
 
 
 class ZcsClient:
-    def __init__(self, api_url: str, client_code: str, thing_key: str, timeout: float = 30.0):
+    def __init__(
+        self,
+        api_url: str,
+        client_code: str,
+        thing_key: str,
+        timeout: float = 30.0,
+        authorization: str = DEFAULT_AUTHORIZATION,
+    ):
         self.api_url = api_url
         self.thing_key = thing_key
         self._headers = {
             "Content-Type": "application/json",
-            "Authorization": f"Zcs {client_code}",
+            "Authorization": authorization,
+            "client": client_code,
         }
         self._http = httpx.AsyncClient(timeout=timeout)
 
@@ -70,7 +83,7 @@ class ZcsClient:
 
 async def _once() -> None:
     cfg = load_config()
-    c = ZcsClient(cfg.api_url, cfg.client_code, cfg.thing_key)
+    c = ZcsClient(cfg.api_url, cfg.client_code, cfg.thing_key, authorization=cfg.authorization)
     try:
         print(json.dumps(vars(await c.realtime()), indent=2))
         print("alarms:", await c.alarms())

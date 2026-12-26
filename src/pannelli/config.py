@@ -20,6 +20,7 @@ class Config:
     telegram_token: str
     allowed_chat_ids: list[int]
     api_url: str = "https://third.zcsazzurroportal.com:19003/"
+    authorization: str = "Zcs eHWAeEq0aYO0"
     poll_interval: int = MIN_POLL_SECONDS
     zero_consumption_readings: int = 3
     alarm_reminder_minutes: int = 0  # 0 = no repeated reminders
@@ -75,6 +76,7 @@ def load_config(path: str | None = None, env: dict | None = None) -> Config:
         telegram_token=str(token),
         allowed_chat_ids=chat_ids,
         api_url=str(_get(env, yml, "api_url", Config.api_url)),
+        authorization=str(_get(env, yml, "authorization", Config.authorization)),
         poll_interval=poll,
         zero_consumption_readings=max(1, int(_get(env, yml, "zero_consumption_readings", 3))),
         alarm_reminder_minutes=int(_get(env, yml, "alarm_reminder_minutes", 0)),
